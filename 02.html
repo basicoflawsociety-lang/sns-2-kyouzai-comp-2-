@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LEGAL CORE: FULL ASSETS & 10 COUNTRIES</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #000000;
+            --accent: #00f2ff;
+            --override: #ff0055;
+            --correct: #00ff41;
+            --text: #e2e8f0;
+            --card-bg: #0a0a0c;
+        }
+
+        body { 
+            font-family: 'Inter', -apple-system, sans-serif; 
+            background-color: var(--bg); color: var(--text); margin: 0; padding: 0;
+            overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+        }
+
+        /* スコアパネル */
+        .score-panel {
+            position: fixed; top: 15px; right: 15px; z-index: 1000;
+            background: rgba(0, 242, 255, 0.1); border: 1px solid var(--accent);
+            padding: 5px 12px; border-radius: 4px; font-weight: bold; font-size: 0.7rem; color: var(--accent);
+        }
+
+        header { padding: 30px 15px 10px; text-align: center; border-bottom: 1px solid #1a1a1a; }
+        header h1 { font-size: 0.9rem; letter-spacing: 3px; color: var(--accent); margin: 0; text-transform: uppercase; }
+
+        /* PHASE 01: 分析（10カ国横スクロール） */
+        .fixed-selector {
+            display: flex; overflow-x: auto; gap: 8px; padding: 15px;
+            background: #050505; border-bottom: 1px solid #111;
+        }
+        .fixed-selector::-webkit-scrollbar { display: none; }
+        .chip { flex: 0 0 auto; padding: 8px 16px; border-radius: 4px; background: #111; border: 1px solid #222; font-size: 0.7rem; color: #666; font-weight: bold; }
+        .chip.active { background: rgba(0, 242, 255, 0.1); color: var(--accent); border-color: var(--accent); }
+
+        /* チャートステージ */
+        .main-stage { position: relative; width: 100vw; height: 350px; display: flex; align-items: center; justify-content: center; }
+        .chart-box { width: 85%; max-width: 320px; z-index: 10; }
+
+        /* 分析ポップアップ */
+        #override-panel {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 500; display: none;
+            flex-direction: column; justify-content: center; padding: 30px; box-sizing: border-box; backdrop-filter: blur(10px);
+        }
+
+        /* PHASE 02: 憲法マップ（アイコン表示） */
+        .map-section { display: none; padding: 15px; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .node-card { 
+            background: var(--card-bg); border: 1px solid #222; border-radius: 12px; 
+            padding: 15px; text-align: center; transition: 0.2s;
+        }
+        .node-card:active { border-color: var(--accent); transform: scale(0.98); }
+        .node-card img { 
+            width: 50px; height: 50px; object-fit: contain; margin-bottom: 10px;
+            filter: drop-shadow(0 0 5px var(--accent));
+        }
+        .node-label { font-size: 0.75rem; font-weight: bold; color: var(--accent); }
+
+        /* モーダル：クイズ・詳細解説（省略なし） */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center;
+            z-index: 2000; backdrop-filter: blur(15px);
+        }
+        .modal { 
+            background: #0d0d0f; width: 90%; max-width: 450px; border: 1px solid var(--accent); 
+            padding: 25px; border-radius: 8px; max-height: 85vh; overflow-y: auto;
+        }
+        .modal-header-img { width: 60px; height: 60px; object-fit: contain; margin-bottom: 15px; }
+        .tag { display: inline-block; background: #1a1a1a; padding: 4px 10px; border-radius: 4px; font-size: 0.65rem; color: var(--accent); margin: 0 5px 8px 0; border: 1px solid #333; }
+        .ans-btn { width: 100%; margin-top: 10px; padding: 16px; border: 1px solid #333; background: #111; color: #aaa; text-align: left; border-radius: 8px; font-size: 0.85rem; }
+        .ans-btn.correct { border-color: var(--correct); color: var(--correct); background: rgba(0, 255, 65, 0.05); }
+
+        .gate-footer { margin: 20px 15px 40px; text-align: center; }
+        .gate-btn { width: 100%; max-width: 300px; padding: 18px 0; background: transparent; border: 2px solid var(--accent); color: var(--accent); font-weight: bold; letter-spacing: 2px; }
+    </style>
+</head>
+
+<body>
+
+<div class="score-panel">CORE STATUS: <span id="score">0</span></div>
+
+<header>
+    <h1>Global Legal Core</h1>
+</header>
+
+<div id="phase-analysis">
+    <div class="fixed-selector" id="chips"></div>
+    <div class="main-stage">
+        <div class="chart-box" onclick="showOverride()">
+            <canvas id="analysisChart"></canvas>
+            <p style="text-align:center; font-size:0.6rem; color:#444; margin-top:15px; letter-spacing:1px;">TAP CHART TO OVERRIDE</p>
+        </div>
+        <div id="override-panel">
+            <div style="border: 1px solid var(--override); background: rgba(255, 0, 85, 0.05); padding: 25px; border-radius: 8px;">
+                <div id="ov-title" style="font-size:1.2rem; color:var(--override); border-bottom:1px solid var(--override); margin-bottom:12px; font-weight:bold;"></div>
+                <div id="ov-body" style="font-size:0.9rem; line-height:1.7; color:#ddd;"></div>
+                <button style="width:100%; margin-top:25px; padding:15px; background:var(--override); color:white; border:none; font-weight:bold; border-radius:4px;" onclick="hideOverride()">CLOSE DATA</button>
+            </div>
+        </div>
+    </div>
+    <div class="gate-footer">
+        <button class="gate-btn" onclick="showMap()">Go to Constitution Map ➔</button>
+    </div>
+</div>
+
+<div id="map-section" class="map-section">
+    <div class="node-card" onclick="openQuiz('freedom')">
+        <img src="freedom.png" alt="Icon">
+        <div class="node-label">表現の自由</div>
+    </div>
+    <div class="node-card" onclick="openQuiz('privacy')">
+        <img src="privacy.png" alt="Icon">
+        <div class="node-label">個人情報</div>
+    </div>
+    <div class="node-card" onclick="openQuiz('minors')">
+        <img src="minors.png" alt="Icon">
+        <div class="node-label">未成年保護</div>
+    </div>
+    <div class="node-card" onclick="openQuiz('state')">
+        <img src="state.png" alt="Icon">
+        <div class="node-label">国家規制</div>
+    </div>
+    <div class="node-card" onclick="openQuiz('school')">
+        <img src="school.png" alt="Icon">
+        <div class="node-label">学校・企業</div>
+    </div>
+    <div style="grid-column: span 2; text-align:center; margin-top:20px;">
+        <a href="#" onclick="location.reload()" style="color:#444; font-size:0.7rem; text-decoration:none;">SYSTEM RESET</a>
+    </div>
+</div>
+
+<div id="overlay" class="overlay">
+    <div class="modal">
+        <div style="text-align:center;"><img id="modal-img" src="" class="modal-header-img"></div>
+        <h2 id="modal-title" style="color:var(--accent); font-size:1.2rem; margin:0 0 10px;"></h2>
+        <div id="modal-tags"></div>
+        <p id="modal-desc" style="font-size:0.85rem; color:#bbb; line-height:1.7; margin-bottom:20px; text-align:justify;"></p>
+        <div style="border-top:1px solid #333; padding-top:20px;">
+            <p id="modal-q" style="font-size:0.9rem; font-weight:bold; color:var(--accent); margin-bottom:12px;"></p>
+            <div id="modal-answers"></div>
+        </div>
+        <button style="margin-top:30px; background:none; border:none; color:#555; width:100%; font-size:0.7rem;" onclick="closePanel()">CLOSE INTERFACE</button>
+    </div>
+</div>
+
+<script>
+    // 1. 全10カ国の分析データを完全維持
+    const dataset = {
+        'FR': { name: 'FRANCE', scores: [8, 7, 9, 9, 8], detail: "15歳未満のSNS利用を制限する法案が成立。中毒性のあるアルゴリズムを法的規制の対象とし、デジタル的な成人の概念を導入。" },
+        'ES': { name: 'SPAIN', scores: [9, 8, 7, 8, 9], detail: "16歳未満のSNS利用を原則禁止とする法案を推進。政府発行のデジタルIDを用いた厳格な年齢認証の義務付けを検討中。" },
+        'AU': { name: 'AUSTRALIA', scores: [10, 9, 6, 8, 10], detail: "16歳未満の利用を世界で初めて法律で禁止。違反した企業には世界売上の5%に相当する巨額の罰金を科す最強の規制モデル。" },
+        'CN': { name: 'CHINA', scores: [10, 10, 2, 10, 10], detail: "顔認証による年齢確認、深夜帯の自動遮断。未成年のネット利用時間を国家がフルスタックで管理・制限する体制。" },
+        'KR': { name: 'S.KOREA', scores: [6, 7, 8, 7, 7], detail: "保護者の管理権限を拡張。SNS企業にはアルゴリズムの透明性確保と、依存症防止のための技術的措置を義務付け。" },
+        'RU': { name: 'RUSSIA', scores: [9, 8, 2, 6, 8], detail: "インターネット主権法に基づき、国内独自のインフラへの移行を強制。情報の流入制限と未成年への思想的影響を管理。" },
+        'US': { name: 'USA', scores: [7, 6, 8, 7, 8], detail: "修正第1条（表現の自由）と安全保護の法廷闘争が継続。KOSA法により、企業にセーフ・バイ・デザインの義務化を模索。" },
+        'EU': { name: 'EU', scores: [8, 8, 10, 9, 8], detail: "デジタル公平法に基づき、依存を誘発するダークパターンを禁止。巨大プラットフォームに対して特別な監査義務を課す。" },
+        'JP': { name: 'JAPAN', scores: [5, 4, 9, 6, 6], detail: "個人の自由と未成年保護の均衡点を議論中。マイナンバーカード等の活用による実効性のある年齢確認方法を検討している。" },
+        'IN': { name: 'INDIA', scores: [7, 8, 5, 8, 7], detail: "IT規則改正により『重大な注意義務』を付与。未成年への中毒性デザインは不公正な商慣行として当局が監視を強化。" }
+    };
+
+    // 2. 外部quiz.htmlの解説・タグ・クイズを完全統合
+    const quizData = {
+        freedom: { 
+            img: "freedom.png", title: "表現の自由 (憲法21条)", tags: ["検閲禁止", "萎縮効果", "情報の真偽"], 
+            desc: "SNS上の投稿削除や、情報の真偽判定が国家による『検閲』に該当しないかが最大の争点です。プラットフォームの自主規制が国家の代行となっていないか、表現の萎縮を招かないかの慎重な判断が求められます。",
+            question: "SNS投稿削除で最も懸念される権利侵害は？", 
+            answers: [["表現の自由", true], ["教育権", false], ["財産権", false]] 
+        },
+        privacy: { 
+            img: "privacy.png", title: "個人情報 (憲法13条)", tags: ["自己決定権", "監視社会", "データ収集"], 
+            desc: "SNS企業による膨大な個人データの収集と、それを活用したターゲティング広告、さらに政府による監視が、個人のプライバシー権を不当に侵害していないかが問われます。情報の自己決定権が鍵となります。",
+            question: "SNSデータ収集の主な法的論点は？", 
+            answers: [["プライバシー権", true], ["参政権", false], ["教育権", false]] 
+        },
+        minors: { 
+            img: "minors.png", title: "未成年保護", tags: ["健全育成", "知る権利", "年齢認証"], 
+            desc: "青少年の健全育成と、本人の『知る権利』や企業の『営業の自由』のバランスが問われます。フィルタリングの強制や年齢認証が、未成年のデジタル空間における基本的人権を過度に奪わないかが重要です。",
+            question: "SNS規制の主たる名目は？", 
+            answers: [["未成年保護", true], ["営業の自由", false], ["信教の自由", false]] 
+        },
+        state: { 
+            img: "state.png", title: "国家規制", tags: ["LRAの基準", "公共の福祉", "必要最小限"], 
+            desc: "フェイクニュース対策や安全保障を理由とした国家の介入が、目的達成のために『必要最小限度（LRA）』であるべきとする憲法上の制約が存在します。過度な介入は民主主義の基盤を揺るがす恐れがあります。",
+            question: "国家介入の法的限界を画す権利は？", 
+            answers: [["表現の自由", true], ["参政権", false], ["財産権", false]] 
+        },
+        school: { 
+            img: "school.png", title: "学校・企業規制", tags: ["私人間効力", "ブラック校則", "合理的な制限"], 
+            desc: "私人間効力の問題。校則や就業規則によるSNS利用制限が、教育目的や業務上の必要性を超えて、個人の自由な自己発信を不当に制限していないかが焦点です。三菱樹脂事件等の法理が参照されます。",
+            question: "校則制限の適憲性を判断する論点は？", 
+            answers: [["私人間効力", true], ["信教の自由", false], ["納税の義務", false]] 
+        }
+    };
+
+    let chart;
+    let currentKey = 'FR';
+    let score = 0;
+
+    function init() {
+        const chips = document.getElementById('chips');
+        Object.keys(dataset).forEach(key => {
+            const chip = document.createElement('div');
+            chip.className = `chip ${key === currentKey ? 'active' : ''}`;
+            chip.innerText = dataset[key].name;
+            chip.onclick = () => { currentKey = key; updateChart(); };
+            chips.appendChild(chip);
+        });
+        updateChart();
+    }
+
+    function updateChart() {
+        document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.innerText === dataset[currentKey].name));
+        const ctx = document.getElementById('analysisChart').getContext('2d');
+        if (chart) chart.destroy();
+        chart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['FORCE', 'TECH', 'PRIVACY', 'DESIGN', 'PROTECT'],
+                datasets: [{
+                    data: dataset[currentKey].scores,
+                    backgroundColor: 'rgba(0, 242, 255, 0.1)',
+                    borderColor: '#00f2ff',
+                    borderWidth: 1.5,
+                    pointBackgroundColor: '#00f2ff'
+                }]
+            },
+            options: { scales: { r: { grid: { color: '#222' }, ticks: { display: false }, suggestedMin: 0, suggestedMax: 10 } }, plugins: { legend: { display: false } }, animation: { duration: 400 } }
+        });
+    }
+
+    function showOverride() {
+        document.getElementById('ov-title').innerText = dataset[currentKey].name;
+        document.getElementById('ov-body').innerText = dataset[currentKey].detail;
+        document.getElementById('override-panel').style.display = 'flex';
+    }
+    function hideOverride() { document.getElementById('override-panel').style.display = 'none'; }
+    function showMap() { document.getElementById('phase-analysis').style.display = 'none'; document.getElementById('map-section').style.display = 'grid'; }
+
+    function openQuiz(id) {
+        const d = quizData[id];
+        document.getElementById("modal-img").src = d.img;
+        document.getElementById("modal-title").innerText = d.title;
+        document.getElementById("modal-desc").innerText = d.desc;
+        document.getElementById("modal-q").innerText = "【QUIZ】: " + d.question;
+        
+        const tags = document.getElementById("modal-tags");
+        tags.innerHTML = "";
+        d.tags.forEach(t => { const s = document.createElement("span"); s.className="tag"; s.innerText="#"+t; tags.appendChild(s); });
+
+        const ansBox = document.getElementById("modal-answers");
+        ansBox.innerHTML = "";
+        d.answers.forEach(a => {
+            const btn = document.createElement("button");
+            btn.className = "ans-btn";
+            btn.innerText = a[0];
+            btn.onclick = function() {
+                if (a[1]) { btn.classList.add("correct"); score++; document.getElementById("score").innerText = score; }
+            };
+            ansBox.appendChild(btn);
+        });
+        document.getElementById("overlay").style.display = "flex";
+    }
+    function closePanel() { document.getElementById("overlay").style.display = "none"; }
+
+    init();
+</script>
+</body>
+</html>

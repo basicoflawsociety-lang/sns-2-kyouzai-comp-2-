@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LEGAL CORE: GLOBAL DASHBOARD</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --nav-bg: rgba(15, 23, 42, 0.9);
+            --accent: #00f2ff;
+            --tab-inactive: #64748b;
+            --safe-area-bottom: env(safe-area-inset-bottom);
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background-color: var(--bg-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        /* コンテンツ表示領域 */
+        .viewport-wrapper {
+            position: absolute;
+            top: 0; left: 0; width: 100%;
+            height: calc(100% - 70px - var(--safe-area-bottom));
+            background: #000;
+        }
+
+        iframe {
+            width: 100%; height: 100%; border: none;
+            display: none; transition: opacity 0.3s ease;
+        }
+
+        iframe.active {
+            display: block;
+        }
+
+        /* スマートフォン向けボトムナビゲーション */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            height: calc(70px + var(--safe-area-bottom));
+            background: var(--nav-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10000;
+        }
+
+        .nav-btn {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; background: none; border: none;
+            color: var(--tab-inactive); cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn.active {
+            color: var(--accent);
+            transform: translateY(-2px);
+        }
+
+        .nav-icon {
+            font-size: 24px; margin-bottom: 4px;
+        }
+
+        .nav-label {
+            font-size: 10px; font-weight: bold; letter-spacing: 0.5px;
+        }
+
+        /* 起動時のロード画面 */
+        #splash {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 99999;
+        }
+        .loader-text {
+            color: var(--accent); font-size: 12px; letter-spacing: 4px;
+            margin-top: 20px; animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    </style>
+</head>
+<body>
+
+    <div id="splash">
+        <div class="loader-text">SYSTEM INITIALIZING...</div>
+    </div>
+
+    <div class="viewport-wrapper">
+        <iframe id="frame1" src="01.html" class="active"></iframe>
+        <iframe id="frame2" src="02.html"></iframe>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-btn active" onclick="showTab(1)">
+            <span class="nav-icon">🌍</span>
+            <span class="nav-label">GLOBAL MAP</span>
+        </button>
+        <button class="nav-btn" onclick="showTab(2)">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">ANALYSIS</span>
+        </button>
+    </nav>
+
+    <script>
+        function showTab(num) {
+            // iframeの切り替え
+            document.querySelectorAll('iframe').forEach(f => f.classList.remove('active'));
+            document.getElementById('frame' + num).classList.add('active');
+
+            // ボタンのスタイル切り替え
+            document.querySelectorAll('.nav-btn').forEach((btn, idx) => {
+                if (idx + 1 === num) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+
+            // スマホの軽いバイブレーション（触覚フィードバック）
+            if (window.navigator.vibrate) window.navigator.vibrate(15);
+        }
+
+        // 起動演出の終了処理
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash');
+                splash.style.transition = 'opacity 0.5s ease';
+                splash.style.opacity = '0';
+                setTimeout(() => splash.remove(), 500);
+            }, 1200);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026年最新：世界SNS規制・統制統合マップ</title>
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif; background-color: #f8fafc; margin: 0; padding: 20px; color: #1e293b; }
+        .container { max-width: 1300px; margin: 0 auto; background: white; padding: 35px; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.05); border-top: 10px solid #0f172a; }
+        h1 { text-align: center; color: #0f172a; font-size: 2em; margin-bottom: 5px; letter-spacing: -0.02em; }
+        .subtitle { text-align: center; color: #64748b; margin-bottom: 30px; font-size: 0.95em; }
+        
+        #regions_div { width: 100%; height: 600px; background: #ffffff; border-radius: 16px; }
+        
+        .legend { display: flex; justify-content: center; gap: 15px; margin: 25px 0; flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; background: #fff; padding: 8px 16px; border-radius: 30px; border: 1px solid #e2e8f0; font-size: 0.8em; font-weight: 600; color: #475569; }
+        .color-box { width: 12px; height: 12px; margin-right: 10px; border-radius: 50%; }
+
+        /* ポップアップ演出 */
+        #popup-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.8); z-index: 999; backdrop-filter: blur(12px); }
+        #detail-popup {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.95);
+            width: 90%; max-width: 580px; padding: 45px; background: white; border-radius: 32px;
+            box-shadow: 0 50px 100px -20px rgba(0,0,0,0.5); z-index: 1000; opacity: 0;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #detail-popup.active { display: block; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .status-badge { display: inline-block; padding: 6px 18px; border-radius: 50px; color: white; font-weight: 800; font-size: 0.75em; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .close-btn { position: absolute; top: 30px; right: 35px; cursor: pointer; font-size: 36px; color: #94a3b8; line-height: 1; transition: color 0.2s; }
+        .close-btn:hover { color: #475569; }
+        
+        #popup-content h2 { margin: 0 0 18px 0; color: #0f172a; border-left: 10px solid #0f172a; padding-left: 20px; font-size: 2em; }
+        .info-grid { display: grid; grid-template-columns: 130px 1fr; gap: 15px; font-size: 1em; margin-bottom: 25px; border-top: 1px solid #f1f5f9; padding-top: 20px; }
+        .info-label { color: #64748b; font-weight: bold; }
+        .description-box { background: #f8fafc; padding: 30px; border-radius: 24px; font-size: 1em; line-height: 1.8; color: #334155; border: 1px solid #e2e8f0; position: relative; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌍 グローバルSNS規制統合マップ (2026年3月版)</h1>
+    <div class="subtitle">EU（フランス・スペイン）の最新法案、および主要国の情報統制データを網羅</div>
+    
+    <div class="legend">
+        <div class="legend-item"><div class="color-box" style="background:#c0392b;"></div>Lv.4: 16歳未満禁止 / 常時遮断</div>
+        <div class="legend-item"><div class="color-box" style="background:#e67e22;"></div>Lv.3: 15歳未満禁止 / 厳格な法的制裁</div>
+        <div class="legend-item"><div class="color-box" style="background:#f1c40f;"></div>Lv.2: 検討中 / アルゴリズム監視</div>
+        <div class="legend-item"><div class="color-box" style="background:#2ecc71;"></div>Lv.1: 緩やかな同意制</div>
+    </div>
+
+    <div id="regions_div"></div>
+    <p style="text-align:center; font-size:0.75em; color:#94a3b8; margin-top:20px;">※地図上の国をクリックして、各国の法的根拠と詳細な規制内容を確認してください。</p>
+</div>
+
+<div id="popup-overlay"></div>
+<div id="detail-popup">
+    <span class="close-btn" onclick="closePopup()">&times;</span>
+    <div id="popup-content"></div>
+</div>
+
+<script type="text/javascript">
+    const countryData = {
+        // EU諸国
+        'FR': { name: 'フランス', level: 3, status: '国内法可決', age: '15歳未満禁止', detail: '2026年に15歳未満のSNS利用を原則禁止。保護者同意をデジタル証明書で管理することを義務化。EUのデジタルサービス法(DSA)に基づき、中毒性の高いデザイン（通知、リール動画等）の制限も並行。' },
+        'ES': { name: 'スペイン', level: 4, status: '法案最終段階', age: '16歳未満禁止', detail: '2026年2月、16歳未満の利用禁止法案が提出。違反したプラットフォームへの罰則をフランスより厳しく設定。マイナンバーに相当するDNIを活用した年齢確認システムの導入を検討。' },
+        'DE': { name: 'ドイツ', level: 2, status: 'EU共通規制支持', age: '16歳以上推奨', detail: '独自の中毒性規制よりも、EU全体の「デジタル公平法」による中毒性デザインの一括禁止を強力に推進中。特に広告アルゴリズムの未成年への適用を厳しく制限。' },
+        
+        // オセアニア
+        'AU': { name: 'オーストラリア', level: 4, status: '完全施行済み', age: '16歳未満禁止', detail: '2025年後半に施行。16歳未満のSNSアカウント作成を一切禁止。プラットフォーム側に「年齢推定技術（バイオメトリクス等）」の導入を事実上義務付け、違反には莫大な制裁金を課す。' },
+        
+        // アジア
+        'JP': { name: '日本', level: 2, status: '政府検討中', age: '13〜16歳案', detail: 'こども家庭庁のWGにより、2026年内に青少年インターネット環境整備法の改正を準備中。年齢確認の実効性向上と、SNSの中毒性を「健康被害」と定義する法整備を議論中。' },
+        'CN': { name: '中国', level: 4, status: '国家システム遮断', age: '18歳未満制限', detail: '「青少年モード」が義務。22時以降の遮断、顔認証による本人確認、年齢別の利用時間上限（最短40分）など、技術的な制御が世界で最も徹底されている。' },
+        'KR': { name: '大韓民国', level: 2, status: '監視強化', age: '14歳未満同意', detail: '保護者による時間管理機能の義務化。2026年はサイバーいじめとSNS依存を連動させた「青少年の権利保護」としてのプラットフォーム規制が加速中。' },
+        'IN': { name: 'インド', level: 2, status: 'IT規則改正', age: '18歳未満監視', detail: 'デジタル・インディア法に基づき、SNSの「レコメンデーション（推奨）」機能が未成年に与える心理的影響を監視。中毒性デザインは「不公正なビジネス慣行」として禁止。' },
+
+        // 中東・ロシア
+        'IR': { name: 'イラン', level: 4, status: '国家遮断', age: '全年齢対象', detail: '「ユーザー保護法案」を背景に西側主要SNSを遮断。政治的統制と並行し、未成年に対しては政府認可の国内アプリの使用を半ば強制する構造。' },
+        'RU': { name: 'ロシア', level: 4, status: '部分的制限', age: '全年齢対象', detail: 'インターネット主権法に基づき西側プラットフォームへのアクセスを高度な技術で制限。未成年保護を名目とした有害情報の削除要求が2026年にさらに激化。' },
+
+        // 北米・南米
+        'US': { name: 'アメリカ合衆国', level: 2, status: '州法先行・連邦審議', age: '14〜16歳案', detail: 'フロリダ州などで禁止法が成立。連邦レベルではKOSA（子供オンライン安全法）が、SNS企業の「注意義務」を法的根拠として規制を進めている。' },
+        'BR': { name: 'ブラジル', level: 2, status: '司法介入', age: '16歳未満', detail: '最高裁判所がSNS企業に対し、未成年の保護措置が不十分な場合にサービスを一時停止するなどの強力な司法介入を頻発させている。' }
+    };
+
+    // EU加盟国の補完（共通議論反映）
+    ['IT', 'NL', 'BE', 'AT', 'SE', 'FI', 'PL', 'PT', 'GR', 'IE'].forEach(code => {
+        if(!countryData[code]) {
+            countryData[code] = { name: 'EU加盟国', level: 2, status: 'EU共通規制協議中', age: '16歳未満制限案', detail: '2026年の「デジタル公平法」提案を受け、EU全域で中毒性のあるスクロール機能や通知の制限を検討。一部の国はフランス・スペインに倣い禁止法案を模索。' };
+        }
+    });
+
+    try {
+        google.charts.load('current', { 'packages':['geochart'], 'language': 'ja' });
+        google.charts.setOnLoadCallback(drawRegionsMap);
+    } catch (e) {
+        document.getElementById('regions_div').innerHTML = '<div style="padding:50px; text-align:center;">読み込み中...またはネット接続を確認してください。</div>';
+    }
+
+    function drawRegionsMap() {
+        const dataArray = [['Country', '規制レベル']];
+        for (const code in countryData) {
+            dataArray.push([code, countryData[code].level]);
+        }
+        const data = google.visualization.arrayToDataTable(dataArray);
+
+        const options = {
+            colorAxis: {colors: ['#2ecc71', '#f1c40f', '#e67e22', '#c0392b']},
+            backgroundColor: '#ffffff',
+            datalessRegionColor: '#f1f5f9',
+            legend: 'none',
+            tooltip: { trigger: 'none' }
+        };
+
+        const chart = new google.visualization.GeoChart(document.getElementById('regions_div'));
+        google.visualization.events.addListener(chart, 'select', function() {
+            const selection = chart.getSelection();
+            if (selection.length > 0) {
+                const row = selection[0].row;
+                const countryCode = data.getValue(row, 0);
+                showPopup(countryCode);
+            }
+        });
+        chart.draw(data, options);
+    }
+
+    function showPopup(code) {
+        const info = countryData[code];
+        if (!info) return;
+
+        const colors = ['','#2ecc71', '#f1c40f', '#e67e22', '#c0392b'];
+        const content = document.getElementById('popup-content');
+        content.innerHTML = `
+            <div class="status-badge" style="background:${colors[info.level]}">${info.status}</div>
+            <h2>${info.name}</h2>
+            <div class="info-grid">
+                <div class="info-label">規制/対象</div><div>${info.age}</div>
+            </div>
+            <div class="description-box">${info.detail}</div>
+            <button onclick="closePopup()" style="width:100%; margin-top:35px; padding:20px; border:none; border-radius:24px; background:#0f172a; color:white; cursor:pointer; font-weight:800; font-size:1.1em; transition: 0.3s; box-shadow: 0 10px 20px rgba(0,0,0,0.2);">地図に戻る</button>
+        `;
+
+        document.getElementById('popup-overlay').style.display = 'block';
+        setTimeout(() => { document.getElementById('detail-popup').classList.add('active'); }, 10);
+    }
+
+    function closePopup() {
+        document.getElementById('popup-overlay').style.display = 'none';
+        document.getElementById('detail-popup').classList.remove('active');
+    }
+    document.getElementById('popup-overlay').onclick = closePopup;
+    window.onresize = drawRegionsMap;
+</script>
+
+</body>
+</html>
